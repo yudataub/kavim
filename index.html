@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head><link rel="icon" type="image/png" sizes="32x32" href="https://www.kol-toda.co.il/icons/site-32.png"><link rel="apple-touch-icon" href="https://www.kol-toda.co.il/icons/site-180.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>כל קווי האוטובוס והרכבת בישראל – חיפוש קל</title>
+<meta name="description" content="מחפשים קו? כותבים מאיפה לאן (למשל: קרית אתא ירושלים) או מספר קו, ורואים את כל הקווים, התחנות והשעות לפי הלוח הרשמי של משרד התחבורה · בחינם">
+<meta property="og:title" content="כל קווי האוטובוס והרכבת בישראל – חיפוש קל">
+<meta property="og:description" content="כותבים מאיפה לאן או מספר קו, ורואים את כל הקווים, התחנות והשעות · 7,661 קווים · בחינם">
+<meta property="og:url" content="https://www.kol-toda.co.il/kavim/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://yudataub.github.io/kol-toda-img-4/kavim/img/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--ink:#152536;--ink2:#4d5d6e;--bg:#F3F5F8;--line:#e2e7ee;--c:#0E6BA8;--gold:#F5C842;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+.hero{background:linear-gradient(135deg,#0B3C5D,#0E6BA8 60%,#14967F);color:#fff;padding:26px 16px 70px;text-align:center}
+.hero h1{margin:6px 0 6px;font-size:clamp(24px,5vw,36px)}
+.hero p{margin:0 auto;max-width:640px;opacity:.93;font-size:16px}
+.heroimg{display:block;width:min(420px,80%);height:auto;margin:14px auto 0;border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.kick{display:inline-block;background:rgba(255,255,255,.16);border-radius:999px;padding:3px 12px;font-size:13.5px}
+.wrap{max-width:880px;margin:-52px auto 30px;padding:0 14px}
+.sbox{background:var(--card);border-radius:18px;box-shadow:0 8px 26px rgba(11,60,93,.16);padding:16px}
+.sbox .row{display:flex;gap:8px}
+#q{flex:1;min-width:0;font-size:19px;padding:13px 15px;border:2px solid #cfd9e4;border-radius:14px;outline:none;font-family:inherit}
+#q:focus{border-color:var(--c)}
+#clr{border:0;background:#eef2f6;border-radius:12px;padding:0 14px;font-size:18px;cursor:pointer}
+.hint{font-size:13.5px;color:var(--ink2);margin:8px 2px 0}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chip{border:1px solid #cfe0ee;background:#F2F8FC;border-radius:999px;padding:5px 12px;font-size:14px;cursor:pointer;color:var(--ink);font-family:inherit}
+.chip:hover,.chip.on{background:var(--c);color:#fff;border-color:var(--c)}
+.flt{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;align-items:center;font-size:14px;color:var(--ink2)}
+.sum{margin:16px 4px 8px;font-size:15px;color:var(--ink2)}
+.res{display:flex;flex-direction:column;gap:9px}
+.r{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rh{display:flex;gap:12px;align-items:center;padding:11px 13px;cursor:pointer}
+.rh:hover{background:#F7FAFD}
+.num{min-width:58px;text-align:center;font-weight:800;font-size:21px;color:#fff;border-radius:11px;padding:7px 6px;background:var(--ac,#0E6BA8)}
+.num small{display:block;font-size:10.5px;font-weight:600;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80px}
+.rt{flex:1;min-width:0}
+.rt b{font-size:16px}
+.rt .via{font-size:13.5px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rt .dd{font-size:13px;color:#0E6BA8;margin-top:2px}
+.arr{font-size:20px;color:#9aabbd}
+.det{border-top:1px solid var(--line);padding:12px 13px;background:#FBFCFE}
+.det .lbl{font-size:14px;color:var(--ink2);margin:0 0 6px}
+.days{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.days button{border:1px solid #cfd9e4;background:#fff;border-radius:10px;padding:5px 11px;font-size:14.5px;cursor:pointer;font-family:inherit}
+.days button.on{background:var(--c);color:#fff;border-color:var(--c)}
+.days button:disabled{opacity:.35;cursor:default}
+select{font-size:15px;padding:7px 9px;border-radius:10px;border:1px solid #cfd9e4;max-width:100%;font-family:inherit;background:#fff}
+.times{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.times span{background:#fff;border:1px solid #d6e3ef;border-radius:9px;padding:4px 9px;font-variant-numeric:tabular-nums;font-size:15.5px}
+.times span.past{opacity:.4}
+.times span.next{background:#FFF3C4;border-color:var(--gold);font-weight:700}
+.note{font-size:12.5px;color:var(--ink2)}
+details.stl{margin-top:10px}
+details.stl summary{cursor:pointer;color:var(--c);font-size:14.5px}
+ol.stops{margin:8px 0 0;padding:0 22px 0 0;font-size:14.5px;columns:2;column-gap:28px}
+ol.stops li{break-inside:avoid;margin-bottom:3px}
+ol.stops li i{color:var(--ink2);font-style:normal;font-size:12.5px}
+ol.stops li.me{font-weight:700;color:#0B3C5D}
+.more{display:block;margin:12px auto;border:0;background:var(--c);color:#fff;border-radius:999px;padding:10px 22px;font-size:15px;cursor:pointer;font-family:inherit}
+.nearbtn{margin-top:10px;width:100%;border:0;border-radius:14px;padding:12px;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit;background:linear-gradient(135deg,#14967F,#0E6BA8);color:#fff}
+.nearbtn.on{background:#0B3C5D}
+.atrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:9px;font-size:15px;color:var(--ink2)}
+.atrow input{font-size:16px;padding:6px 8px;border:1px solid #cfd9e4;border-radius:10px;font-family:inherit}
+.atrow.set input,.atrow.set select{border-color:#14967F;background:#F2FBF8}
+.near{background:#fff;border:2px solid #14967F;border-radius:16px;padding:12px;margin:14px 0 4px}
+.near h3{margin:0 0 4px;font-size:17px;color:#0B5F52}
+.near .sub{font-size:13px;color:var(--ink2);margin:0 0 8px}
+.nr{display:flex;gap:10px;align-items:center;padding:9px 6px;border-top:1px solid var(--line);cursor:pointer}
+.nr:hover{background:#F4FBF9}
+.nr .num{min-width:52px;font-size:18px}
+.nr .tx{flex:1;min-width:0;font-size:14px}
+.nr .tx b{font-size:15.5px}
+.nr .when{text-align:center;min-width:86px}
+.nr .when b{display:block;font-size:20px;color:#0B5F52}
+.nr .when span{font-size:12.5px;color:var(--ink2)}
+.nr .when.none b{font-size:14px;color:var(--ink2)}
+.empty{text-align:center;color:var(--ink2);padding:26px 10px}
+.foot{font-size:13px;color:var(--ink2);text-align:center;margin:22px 8px}
+.sig{background:#FFF8E1;border:1px solid #F1E2B0;border-radius:14px;padding:13px 16px;font-size:14.5px;text-align:center;line-height:1.9;margin-top:18px}
+.sig a{color:#0B3C5D;font-weight:700}
+@media (max-width:600px){ol.stops{columns:1}.num{min-width:50px;font-size:19px}}
+</style>
+<link rel="canonical" href="https://www.kol-toda.co.il/kavim/">
+<script async src="https://www.kol-toda.co.il/a.js"></script>
+</head>
+<body>
+<div class="hero">
+  <span class="kick">🚌 הקול החמישי · מידע לציבור</span>
+  <h1>כל קווי האוטובוס והרכבת בישראל</h1>
+  <p>כותבים מאיפה לאן, או מספר קו, ורואים מיד את כל הקווים, התחנות והשעות. לפי הלוח הרשמי של משרד התחבורה.</p>
+  <img class="heroimg" src="https://yudataub.github.io/kol-toda-img-4/kavim/img/hero.webp" alt="אוטובוס ברחוב" width="900" height="603">
+</div>
+<div class="wrap">
+  <div class="sbox">
+    <div class="row">
+      <input id="q" type="search" autocomplete="off" placeholder="למשל: קרית אתא ירושלים  ·  954  ·  בני ברק אלעד" aria-label="חיפוש קו">
+      <button id="clr" title="ניקוי">✕</button>
+    </div>
+    <p class="hint">אפשר לכתוב שתי ערים (מהראשונה לשנייה), עיר אחת (כל הקווים שעוברים בה), מספר קו, שם חברה או שם תחנה.</p>
+    <div class="chips" id="ex"></div>
+    <div class="flt" id="flt"></div>
+    <button class="nearbtn" id="nearbtn">📍 מתי מגיע הקו לתחנה הקרובה אליי?</button>
+    <div class="atrow"><span>🕐 לאיזו שעה?</span>
+      <input type="time" id="at" aria-label="שעה">
+      <select id="atd" aria-label="יום"></select>
+      <button class="chip" id="atnow">עכשיו</button>
+    </div>
+  </div>
+  <div id="nearbox"></div>
+  <div class="sum" id="sum">טוען את כל הקווים…</div>
+  <div class="res" id="res"></div>
+  <button class="more hidden" id="more" style="display:none">עוד קווים</button>
+  <p class="foot" id="foot"></p>
+  <div class="sig">
+    📚 עוד מידע וחומרי לימוד – חינם, במאגר הקול החמישי: <a href="https://www.kol-toda.co.il/search/">חיפוש במאגר</a><br>
+    המאגר המלא: <a href="https://www.kol-toda.co.il/">https://www.kol-toda.co.il/</a>
+  </div>
+</div>
+<script>
+(function(){
+var qAT=null, D=null, SH={}, shown=0, list=[], PAGE=40, curCities=[], dayF=-1, typeF=0, LOC=null, GEO=null, nearSeq=0, AT=null, ATD=null;
+var DAYN=["א'","ב'","ג'","ד'","ה'","ו'","ש'"], DAYL=["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
+var COLORS={"אגד":"#1E8C45","דן":"#1B5FAA","קווים":"#D9801A","אלקטרה אפיקים":"#6A3FA0","סופרבוס":"#C0392B","נתיב אקספרס":"#2C7A8C","מטרופולין":"#E26A16","אקסטרה":"#8E2D5A","רכבת ישראל":"#3B4A9A","בית שמש אקספרס":"#B8860B","תנופה":"#0E8F83","גלים":"#2E86C1","אלקטרה אפיקים תחבורה":"#6A3FA0"};
+function el(t,c,x){var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e;}
+function norm(s){return (s||"").replace(/["'״׳`\-–(),.\/]/g," ").replace(/יי/g,"י").replace(/וו/g,"ו").replace(/\s+/g," ").trim();}
+var today=(new Date()).getDay();
+function hm(t){var h=+t.slice(0,2), m=t.slice(3,5); return (h>=24? ("0"+(h-24)).slice(-2): ("0"+h).slice(-2))+":"+m;}
+function addMin(t,mn){var h=+t.slice(0,2), m=+t.slice(3,5)+mn; h+=Math.floor(m/60); m=m%60; return ("0"+h).slice(-2)+":"+("0"+m).slice(-2);}
+fetch("data/index.json").then(function(r){return r.json();}).then(function(d){
+  D=d; D.nc=d.cities.map(norm);
+  // longest names first, so "קרית אתא" wins over "אתא"
+  D.byLen=d.cities.map(function(c,i){return i;}).filter(function(i){return D.nc[i].length>1;}).sort(function(a,b){return D.nc[b].length-D.nc[a].length;});
+  d.routes.forEach(function(r){ r.txt=norm(r[1]+" "+d.agencies[r[2]]+" "+r[5]+" "+r[6]); });
+  var w=d.week[0].split("-"), w2=d.week[1].split("-");
+  document.getElementById("foot").textContent="המידע מהלוח הרשמי של משרד התחבורה (GTFS, עודכן "+d.upd.split("-").reverse().join(".")+"), לשבוע "+w[2]+"."+w[1]+"–"+w2[2]+"."+w2[1]+". שעות בתחנות באמצע הדרך משוערות לפי מהלך הנסיעה. לפני היציאה כדאי לבדוק באפליקציה או ב-‎*8787.";
+  buildUI(); fromHash();
+}).catch(function(){ document.getElementById("sum").textContent="לא הצלחנו לטעון את הקווים. נסו לרענן את הדף."; });
+
+function buildUI(){
+  var ex=document.getElementById("ex");
+  ["קרית אתא ירושלים","חיפה בני ברק","בית שמש בני ברק","ירושלים מודיעין עילית","אלעד בני ברק","רכבת חיפה"].forEach(function(t){
+    var b=el("button","chip",t); b.onclick=function(){ q.value=t; run(); }; ex.appendChild(b); });
+  var f=document.getElementById("flt"); f.appendChild(el("span",null,"יום:"));
+  [["כל הימים",-1],["היום",today],["א'–ה'",9],["שישי",5],["מוצ\"ש/שבת",6]].forEach(function(o){
+    var b=el("button","chip"+(o[1]===-1?" on":""),o[0]); b.onclick=function(){ dayF=o[1]; [].forEach.call(f.querySelectorAll(".chip.d"),function(x){x.classList.remove("on");}); b.classList.add("on"); run(); }; b.classList.add("d"); f.appendChild(b); });
+  f.appendChild(el("span",null," · "));
+  [["הכול",0],["🚌 אוטובוס",3],["🚆 רכבת",2]].forEach(function(o){
+    var b=el("button","chip t"+(o[1]===0?" on":""),o[0]); b.onclick=function(){ typeF=o[1]; [].forEach.call(f.querySelectorAll(".chip.t"),function(x){x.classList.remove("on");}); b.classList.add("on"); run(); }; f.appendChild(b); });
+}
+var q=document.getElementById("q"), tmr;
+q.addEventListener("input",function(){ clearTimeout(tmr); tmr=setTimeout(run,180); });
+document.getElementById("clr").onclick=function(){ q.value=""; run(); q.focus(); };
+window.addEventListener("hashchange",fromHash);
+function fromHash(){ var m=location.hash.match(/q=([^&]*)/); if(m){ q.value=decodeURIComponent(m[1]); } run(true); }
+
+// short names people use -> the name in the official file
+var ALIAS=[[/ (תל אביב|תא)(?! יפו) /g," תל אביב יפו "],[/ קרית ספר /g," מודיעין עילית "],[/ מודיעין(?! עילית| מכבים) /g," מודיעין מכבים רעות "],
+  [/ ביתר(?! עילית) /g," ביתר עילית "],[/ נצרת עילית /g," נוף הגליל "],[/ ראשלצ /g," ראשון לציון "],[/ פת /g," פתח תקוה "],[/ באר שבע /g," באר שבע "]];
+function parse(s){
+  var tm=s.match(/(?:^|\s|ב)(\d{1,2}):(\d{2})(?=\s|$)/); qAT=null;
+  if(tm && +tm[1]<30 && +tm[2]<60){ qAT=+tm[1]*60+ +tm[2]; s=s.replace(tm[0]," "); }
+  var t=" "+norm(s)+" ", found=[];
+  ALIAS.forEach(function(a){ t=t.replace(a[0],a[1]); t=t.replace(a[0],a[1]); });
+  D.byLen.forEach(function(i){
+    var c=" "+D.nc[i]+" ", p=t.indexOf(c), pre="";
+    if(p<0){ ["מ","ל","ב"].some(function(x){ var pp=t.indexOf(" "+x+D.nc[i]+" "); if(pp>=0){p=pp; pre=x; return true;} return false; }); }
+    if(p>=0){ found.push([p,i]); t=t.slice(0,p)+" "+Array(c.length-1+pre.length).join("·")+" "+t.slice(p+c.length+pre.length); }
+  });
+  found.sort(function(a,b){return a[0]-b[0];});
+  var rest=t.replace(/·+/g," ").replace(/\s+/g," ").trim();
+  var nums=[], words=[];
+  rest.split(" ").forEach(function(w){ if(!w) return; if(/^\d+[א-ת]?$/.test(w)) nums.push(w); else if(!/^(מ|ל|אל|עד|דרך|קו|קווים|אוטובוס|לכיוון|את|של|ו|בשעה|שעה|היום|עכשיו)$/.test(w)) words.push(w); });
+  var train=false; words=words.filter(function(w){ if(/^(רכבת|ברכבת|רכבות)$/.test(w)){ train=true; return false; } return true; });
+  return {cities:found.map(function(x){return x[1];}).slice(0,2), nums:nums, words:words, train:train};
+}
+function run(silent){
+  if(!D) return;
+  var s=q.value.trim(), P=parse(s); curCities=P.cities;
+  if(!silent || s) history.replaceState(null,"",s?"#q="+encodeURIComponent(s):location.pathname);
+  list=D.routes.filter(function(r){
+    if((typeF===2 || P.train) && r[10]!==2) return false;
+    if(typeF===3 && r[10]===2) return false;
+    if(dayF===9 && !(r[8]&31)) return false;
+    if(dayF>=0 && dayF<7 && !(r[8]>>dayF&1)) return false;
+    if(P.nums.length && P.nums.indexOf(r[1])<0) return false;
+    var cc=r[7];
+    if(P.cities.length===1 && cc.indexOf(P.cities[0])<0) return false;
+    if(P.cities.length===2){ var a=cc.indexOf(P.cities[0]), b=cc.lastIndexOf(P.cities[1]); if(a<0||b<0||a>=b) return false; }
+    for(var i=0;i<P.words.length;i++){ var w=P.words[i], ww=w.replace(/^[מלב]/,""); if(r.txt.indexOf(w)<0 && (ww.length<2 || r.txt.indexOf(ww)<0)) return false; }
+    return true;
+  });
+  if(!s && dayF===-1 && typeF===0){ if(LOC) nearUpdate(P); document.getElementById("sum").textContent="יש כאן "+D.routes.length.toLocaleString("he-IL")+" קווים ב-"+D.cities.length.toLocaleString("he-IL")+" ישובים. כתבו למעלה מאיפה לאן, או מספר קו."; document.getElementById("res").innerHTML=""; document.getElementById("more").style.display="none"; return; }
+  var txt=list.length? ("נמצאו "+list.length.toLocaleString("he-IL")+" קווים") : "לא נמצא קו מתאים";
+  if(P.cities.length===2) txt+=" מ"+D.cities[P.cities[0]]+" ל"+D.cities[P.cities[1]];
+  else if(P.cities.length===1) txt+=" שעוברים ב"+D.cities[P.cities[0]];
+  if(!list.length) txt+=". נסו לכתוב אחרת (למשל רק שם העיר), או להחליף את סדר הערים.";
+  document.getElementById("sum").textContent=txt;
+  document.getElementById("res").innerHTML=""; shown=0; more();
+  if(LOC) nearUpdate(P);
+}
+document.getElementById("more").onclick=more;
+function more(){
+  var box=document.getElementById("res");
+  list.slice(shown,shown+PAGE).forEach(function(r){ box.appendChild(row(r)); });
+  shown+=PAGE; document.getElementById("more").style.display= shown<list.length?"block":"none";
+  if(list.length===1 && shown<=PAGE){ var h=box.querySelector(".rh"); if(h) h.click(); }
+}
+function daysTxt(m){ if(m===127) return "כל השבוע"; var a=[]; for(var i=0;i<7;i++) if(m>>i&1) a.push(DAYN[i]); if((m&31)===31) return "א'–ה'"+(m&32?", ו'":"")+(m&64?", מוצ\"ש":""); return a.join(" "); }
+function row(r,pre){
+  var ag=D.agencies[r[2]], w=el("div","r"), h=el("div","rh");
+  var n=el("div","num",r[1]||"🚆"); n.style.setProperty("--ac",COLORS[ag]||"#4A5D73"); n.appendChild(el("small",null,ag)); h.appendChild(n);
+  var t=el("div","rt"), fc=r[3]>=0?D.cities[r[3]]:"", tc=r[4]>=0?D.cities[r[4]]:"";
+  t.appendChild(el("b",null,(r[10]===2?"🚆 ":"")+(fc||r[5])+" ← "+(tc||r[6])));
+  var via=r[7].slice(1,-1).map(function(i){return D.cities[i];});
+  t.appendChild(el("div","via",r[5]+(fc?", "+fc:"")+"  ←  "+r[6]+(tc?", "+tc:"")+(via.length?" · דרך "+via.join(", "):"")));
+  t.appendChild(el("div","dd","🗓️ "+daysTxt(r[8])+" · "+r[9]+" נסיעות בשבוע"));
+  h.appendChild(t); h.appendChild(el("span","arr","▾"));
+  w.appendChild(h);
+  var det=null;
+  h.onclick=function(){
+    if(det){ det.remove(); det=null; h.lastChild.textContent="▾"; return; }
+    h.lastChild.textContent="▴"; det=el("div","det","טוען…"); w.appendChild(det);
+    shard(r[0]%D.shards).then(function(x){ var v=x[r[0]]; det.innerHTML=""; if(v) detail(det,r,v,pre); else det.textContent="אין פרטים לקו הזה."; })
+      .catch(function(){ det.textContent="לא הצלחנו לטעון. נסו שוב."; });
+  };
+  return w;
+}
+function shard(n){ if(!SH[n]) SH[n]=fetch("data/d/"+n+".json").then(function(r){return r.json();}); return SH[n]; }
+function detail(det,r,v,pre){
+  var st=v.s, days=v.d;
+  // default stop: the first stop in the city the visitor searched from
+  var si=0; if(curCities.length){ for(var i=0;i<st.length;i++) if(st[i][1]===curCities[0]){ si=i; break; } }
+  if(LOC && GEO){ var b=bestStop(st,curCities); if(b) si=b.i; }
+  if(pre && pre.si!=null) si=pre.si;
+  var day=days[baseDay()].length?baseDay():-1; if(day<0) for(var k=0;k<7;k++) if(days[k].length){ day=k; break; }
+  det.appendChild(el("p","lbl","🚏 מאיזו תחנה עולים?"));
+  var sel=el("select"); st.forEach(function(s,i){ var o=el("option",null,(i+1)+". "+s[0]+(s[1]>=0?" ("+D.cities[s[1]]+")":"")); o.value=i; sel.appendChild(o); }); sel.value=si; det.appendChild(sel);
+  det.appendChild(el("p","lbl","🗓️ באיזה יום?")).style.marginTop="10px";
+  var db=el("div","days"); det.appendChild(db);
+  DAYN.forEach(function(d,i){ var b=el("button",null,DAYL[i]+(i===today?" (היום)":"")); b.disabled=!days[i].length; if(i===day) b.className="on"; b.onclick=function(){ day=i; [].forEach.call(db.children,function(x){x.className="";}); b.className="on"; draw(); }; db.appendChild(b); });
+  var tb=el("div","times"), nt=el("p","note"); det.appendChild(tb); det.appendChild(nt);
+  var dl=el("details","stl"); dl.appendChild(el("summary",null,"כל "+st.length+" התחנות בדרך"));
+  var ol=el("ol","stops"); st.forEach(function(s,i){ var li=el("li",null,s[0]+" "); if(s[1]>=0) li.appendChild(el("i",null,"("+D.cities[s[1]]+", +"+s[2]+" דק')")); ol.appendChild(li); }); dl.appendChild(ol); det.appendChild(dl);
+  sel.onchange=function(){ si=+sel.value; draw(); };
+  function draw(){
+    tb.innerHTML=""; [].forEach.call(ol.children,function(li,i){ li.className=i===si?"me":""; });
+    var off=st[si][2], nm=baseMin(), first=true;
+    if(day<0){ tb.textContent="הקו לא נוסע השבוע."; return; }
+    days[day].forEach(function(t){
+      var tt=addMin(t,off), m=+tt.slice(0,2)*60+ +tt.slice(3,5), sp=el("span",null,hm(tt)+(+tt.slice(0,2)>=24?" 🌙":""));
+      if(day===baseDay()){ if(m<nm) sp.className="past"; else if(first){ sp.className="next"; first=false; } }
+      tb.appendChild(sp);
+    });
+    nt.textContent=(si===0?"שעות היציאה מתחנת המוצא.":"שעות משוערות בתחנה "+st[si][0]+" (כ-"+off+" דקות אחרי היציאה).")+" 🌙 = אחרי חצות."+(day===baseDay()?(isNow()?" בצהוב – האוטובוס הבא.":" בצהוב – הראשון מ-"+clock(nm)+"."):"");
+  }
+  draw();
+}
+
+(function(){
+  var at=document.getElementById("at"), atd=document.getElementById("atd"), row=at.parentNode;
+  DAYL.forEach(function(n,i){ var o=el("option",null,n+(i===today?" (היום)":"")); o.value=i; atd.appendChild(o); }); atd.value=today;
+  function upd(){ AT=at.value? (+at.value.slice(0,2)*60+ +at.value.slice(3,5)) : null; ATD=(+atd.value===today && AT==null)? null : +atd.value;
+    row.classList.toggle("set", !isNow()); run(true);
+    if(!LOC && !isNow()) document.getElementById("sum").textContent+=" · כדי לראות מתי הקו מגיע לתחנה הקרובה אליכם בשעה הזו – לחצו על 📍 למעלה."; }
+  at.addEventListener("change",upd); atd.addEventListener("change",upd);
+  document.getElementById("atnow").onclick=function(){ at.value=""; atd.value=today; upd(); };
+})();
+/* ---- by location and time (27.11.2026): when does the line come to the stop nearest to me ---- */
+var RBY=null;
+function rById(id){ if(!RBY){ RBY={}; D.routes.forEach(function(r){ RBY[r[0]]=r; }); } return RBY[id]; }
+function dist(a,b,c,d){ var R=6371000, x=(d-b)*Math.PI/180*Math.cos((a+c)/2*Math.PI/180), y=(c-a)*Math.PI/180; return Math.round(R*Math.sqrt(x*x+y*y)); }
+function sd(k){ var g=GEO[k]; return g&&g[0]? dist(LOC.lat,LOC.lon,g[0]/1e5,g[1]/1e5) : 1e9; }
+// the nearest stop on this route; with a destination city in the search, only stops before it
+function bestStop(st,cities){
+  function near(lim){ var b=null; for(var j=0;j<lim;j++){ if(st[j][3]==null) continue; var m=sd(st[j][3]); if(!b||m<b.m) b={i:j,m:m}; } return b; }
+  var b=near(st.length);
+  if(!b || !cities || !cities.length) return b;
+  var dc=cities[cities.length-1];
+  if(cities.length===1 && st[b.i][1]===dc) return b;      // I am in the city I searched: any line that passes here
+  // the searched (last) city is where I am going: only stops before its first stop on the way
+  var first=-1; for(var i=0;i<st.length;i++) if(st[i][1]===dc){ first=i; break; }
+  if(first<0) return null;
+  return first>0 ? near(first) : null;
+}
+function nowMin(){ var n=new Date(); return n.getHours()*60+n.getMinutes(); }
+// the time the visitor asked about (time box, or a time typed in the search), else now
+function baseMin(){ return AT!=null?AT:(qAT!=null?qAT:nowMin()); }
+function baseDay(){ return ATD!=null?ATD:today; }
+function isNow(){ return AT==null && qAT==null && ATD==null; }
+function nextTimes(v,off){
+  var d=baseDay(), nm=baseMin(), out=[];
+  if(nm<300) (v.d[(d+6)%7]||[]).forEach(function(t){ var m=+t.slice(0,2)*60+ +t.slice(3,5)+off-1440; if(m>=nm-1) out.push(m); });
+  (v.d[d]||[]).forEach(function(t){ var m=+t.slice(0,2)*60+ +t.slice(3,5)+off; if(m>=nm-1) out.push(m); });
+  return out.sort(function(a,b){return a-b;}).slice(0,3);
+}
+// the first trip on the coming days, e.g. "מוצ"ש 19:43" / "ראשון 06:10"
+function nextDay(v,off){
+  for(var k=1;k<=7;k++){ var d=(baseDay()+k)%7, ts=v.d[d]||[]; if(!ts.length) continue;
+    var m=+ts[0].slice(0,2)*60+ +ts[0].slice(3,5)+off;
+    return (d===6&&m>=960?"מוצ\"ש":(k===1&&isNow())?"מחר":DAYL[d])+" "+clock(m); }
+  return "";
+}
+function clock(m){ m=((m%1440)+1440)%1440; return ("0"+Math.floor(m/60)).slice(-2)+":"+("0"+m%60).slice(-2); }
+document.getElementById("nearbtn").onclick=function(){
+  var b=this;
+  if(LOC){ LOC=null; b.classList.remove("on"); b.textContent="📍 מתי מגיע הקו לתחנה הקרובה אליי?"; document.getElementById("nearbox").innerHTML=""; return; }
+  if(!navigator.geolocation){ alert("הדפדפן לא מאפשר לדעת את המיקום."); return; }
+  b.textContent="📍 מאתר את המיקום שלך…";
+  navigator.geolocation.getCurrentPosition(function(p){
+    LOC={lat:p.coords.latitude, lon:p.coords.longitude};
+    b.textContent="📍 טוען את התחנות…";
+    (GEO?Promise.resolve(GEO):fetch("data/geo.json").then(function(r){return r.json();})).then(function(g){
+      GEO=g; b.classList.add("on"); b.textContent="📍 לפי המיקום שלך · לחצו לביטול"; run(true);
+    }).catch(function(){ b.textContent="📍 מתי מגיע הקו לתחנה הקרובה אליי?"; alert("לא הצלחנו לטעון את התחנות. נסו שוב."); LOC=null; });
+  }, function(){ b.textContent="📍 מתי מגיע הקו לתחנה הקרובה אליי?"; alert("לא קיבלנו את המיקום. צריך לאשר לדפדפן לדעת את המיקום (בהגדרות האתר), ולנסות שוב."); }, {enableHighAccuracy:true, timeout:15000, maximumAge:60000});
+};
+function nearUpdate(P){
+  var seq=++nearSeq, box=document.getElementById("nearbox");
+  var allowed=null; if(q.value.trim()||dayF!==-1||typeF!==0){ allowed={}; list.forEach(function(r){ allowed[r[0]]=1; }); }
+  // stops around me: 600 m, and if there is nothing on the searched lines, up to 2 km
+  var cand=null, R;
+  [600,1200,2500].some(function(rad){
+    var c={}, n=0; R=rad;
+    for(var k=0;k<GEO.length;k++){ var g=GEO[k]; if(!g[0]) continue; if(Math.abs(g[0]/1e5-LOC.lat)>rad/90000 || Math.abs(g[1]/1e5-LOC.lon)>rad/75000) continue;
+      if(sd(k)>rad) continue; g[2].forEach(function(id){ if((!allowed||allowed[id]) && rById(id)) { if(!c[id]) n++; c[id]=1; } }); }
+    cand=c; return n>0;
+  });
+  var ids=Object.keys(cand).slice(0,60);
+  box.innerHTML="";
+  var wrap=el("div","near"); wrap.appendChild(el("h3",null,"📍 מתי מגיע לתחנה הקרובה אליך"));
+  var sub=el("p","sub",ids.length?"מחשב…":(allowed?"אין לידך תחנה של הקווים שחיפשת (עד 2.5 ק\"מ).":"אין תחנות לידך (עד 2.5 ק\"מ).")); wrap.appendChild(sub); box.appendChild(wrap);
+  if(!ids.length) return;
+  Promise.all(ids.map(function(id){ return shard(id%D.shards).then(function(x){ return [id,x[id]]; }).catch(function(){ return [id,null]; }); })).then(function(res){
+    if(seq!==nearSeq) return;
+    var items=[];
+    res.forEach(function(a){ var r=rById(+a[0]), v=a[1]; if(!r||!v) return; var b=bestStop(v.s,curCities); if(!b||b.m>R) return;
+      items.push({r:r,v:v,i:b.i,m:b.m,t:nextTimes(v,v.s[b.i][2])}); });
+    // a line in both directions passes the same stop: keep the useful ones, soonest first
+    items.sort(function(a,b){ var x=a.t.length?a.t[0]:1e6, y=b.t.length?b.t[0]:1e6; return x-y || a.m-b.m; });
+    var nm=baseMin(), now0=isNow();
+    sub.textContent=items.length? ((now0?"לפי השעה עכשיו ("+clock(nm)+")":"מ-"+clock(nm)+" ביום "+DAYL[baseDay()]+(baseDay()===today?" (היום)":""))+" והתחנות עד "+(R>=1000?(R/1000)+" ק\"מ":R+" מ'")+" ממך. השעות בתחנה משוערות. לחיצה – כל השעות והתחנות.") : "לא מצאנו קו מתאים לידך.";
+    items.slice(0,12).forEach(function(it){
+      var r=it.r, ag=D.agencies[r[2]], row1=el("div","nr");
+      var n=el("div","num",r[1]||"🚆"); n.style.setProperty("--ac",COLORS[ag]||"#4A5D73"); row1.appendChild(n);
+      var tx=el("div","tx"), tc=r[4]>=0?D.cities[r[4]]:r[6];
+      tx.appendChild(el("b",null,"לכיוון "+tc)); tx.appendChild(el("div",null,"🚏 "+it.v.s[it.i][0]+" · "+it.m+" מ' ממך"));
+      if(it.t.length>1) tx.appendChild(el("div",null,"ואחר כך: "+it.t.slice(1).map(clock).join(", ")));
+      row1.appendChild(tx);
+      var w=el("div","when"+(it.t.length?"":" none"));
+      if(it.t.length){ var mm=it.t[0]-nm; if(!now0){ w.appendChild(el("b",null,clock(it.t[0]))); w.appendChild(el("span",null,"ביום "+DAYL[baseDay()])); }
+        else { w.appendChild(el("b",null,mm<=0?"עכשיו":(mm<60?"בעוד "+mm+" דק'":clock(it.t[0])))); w.appendChild(el("span",null,mm<60&&mm>0?clock(it.t[0]):"")); } }
+      else { w.appendChild(el("b",null,now0?"אין עוד היום":"אין עוד באותו יום")); var nx=nextDay(it.v,it.v.s[it.i][2]); if(nx) w.appendChild(el("span",null,"הבא: "+nx)); }
+      row1.appendChild(w);
+      row1.onclick=function(){ var rr=row(r,{si:it.i}); wrap.parentNode.insertBefore(rr,wrap.nextSibling); rr.querySelector(".rh").click(); rr.scrollIntoView({behavior:"smooth",block:"start"}); };
+      wrap.appendChild(row1);
+    });
+  });
+}
+})();
+</script>
+</body>
+</html>
