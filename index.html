@@ -259,8 +259,23 @@ function detail(det,r,v,pre){
     });
     nt.textContent=(si===0?"שעות היציאה מתחנת המוצא.":"שעות משוערות בתחנה "+st[si][0]+" (כ-"+off+" דקות אחרי היציאה).")+" 🌙 = אחרי חצות."+(day===baseDay()?(isNow()?" בצהוב – האוטובוס הבא.":" בצהוב – הראשון מ-"+clock(nm)+"."):"");
   }
-  draw();
+  draw(); DRAWS.push([det,function(){ if(isNow()) draw(); }]);
 }
+/* ---- live refresh (7.12.2026): the times move with the clock while the page stays open ---- */
+var DRAWS=[], lastTick=nowMin();
+function tick(force){
+  var m=nowMin(); if(!force && m===lastTick) return; lastTick=m;
+  var d=(new Date()).getDay(); if(d!==today){ today=d; if(ATD==null) run(true); }
+  DRAWS=DRAWS.filter(function(x){ return document.body.contains(x[0]); });
+  DRAWS.forEach(function(x){ x[1](); });
+  if(LOC && isNow() && D){
+    // walking: refresh the position too (quietly; keep the old one if it fails)
+    navigator.geolocation.getCurrentPosition(function(p){ LOC={lat:p.coords.latitude, lon:p.coords.longitude}; nearUpdate(); },
+      function(){ nearUpdate(); }, {enableHighAccuracy:true, timeout:10000, maximumAge:30000});
+  }
+}
+setInterval(function(){ if(!document.hidden) tick(); }, 15000);
+document.addEventListener("visibilitychange",function(){ if(!document.hidden) tick(); });
 
 (function(){
   var at=document.getElementById("at"), atd=document.getElementById("atd"), row=at.parentNode;
