@@ -115,17 +115,24 @@
 
   var CURDAY = 0;
   function leg2(l) {
-    if (l.walk) return { walk: true, from: l.f >= 0 ? P.n[l.f] : "המקום שלך", to: P.n[l.t], min: l.w };
+    if (l.walk) return { walk: true, from: l.f >= 0 ? P.n[l.f] : "המקום שלך", to: l.t >= 0 ? P.n[l.t] : "היעד", min: l.w,
+      fll: l.f >= 0 ? [P.y[l.f] / 1e5, P.x[l.f] / 1e5] : null, tll: l.t >= 0 ? [P.y[l.t] / 1e5, P.x[l.t] / 1e5] : null, end: !!l.end };
     var id = RID[l.rr], m = META ? META(id) : {};
     return { walk: false, rid: id, num: m.num || "", ag: m.ag || "", type: m.type || 3, head: P.n[RK[l.rr][RK[l.rr].length - 1]],
       from: P.n[l.f], to: P.n[l.t], fromCity: P.c[l.f], toCity: P.c[l.t], dep: l.d, arr: l.a, stops: l.ai - l.b,
+      sl: RK[l.rr].slice(l.b, l.ai + 1).map(function (k, i) { return [P.n[k], P.y[k] / 1e5, P.x[k] / 1e5, l.dep + RO[l.rr][l.b + i]]; }),
       next: (function () { var d = depAt(l.rr, CURDAY, l.dep + 1); return d < INF ? d + RO[l.rr][l.b] : null; })() };
   }
   // q: {fromCity | loc:{lat,lon}, toCity, words:[...] (to narrow the destination stops), day 0-6, t minutes, arriveBy}
   function plan(q) {
     var isDst = new Uint8Array(NS), dstN = 0, src = [], k; CURDAY = q.day;
     var wn = (q.words || []).map(norm).filter(function (w) { return w.length > 1; });
-    for (var pass = 0; pass < 2 && !dstN; pass++)
+    var DW = {};                                                    // destination stop -> walking minutes to the destination point
+    if (q.dstLoc) {
+      var dy = Math.round(q.dstLoc.lat * 1e5), dx = Math.round(q.dstLoc.lon * 1e5);
+      [500, 900, 1500, 2500].some(function (lim) { around(dy, dx, lim).forEach(function (a) { if (!isDst[a[0]]) { isDst[a[0]] = 1; dstN++; } DW[a[0]] = walkMin(a[1]); }); return dstN >= 2; });
+    }
+    for (var pass = 0; pass < 2 && !dstN && !q.dstLoc; pass++)
       for (k = 0; k < NS; k++) if (P.c[k] === q.toCity && (pass || !wn.length || wn.every(function (w) { return norm(P.n[k]).indexOf(w) >= 0; }))) { isDst[k] = 1; dstN++; }
     var narrowed = wn.length && dstN < countCity(q.toCity);
     if (q.loc) {
@@ -149,6 +156,11 @@
       var js = search(S, isDst, q.day, 3), firstDep = INF;
       js.forEach(function (legs) {
         legs = squeeze(trimLocal(legs, q), q.day);
+        if (q.dstLoc) {                                             // finish on foot from the stop to the destination point
+          var lastL = legs[legs.length - 1];
+          if (lastL.walk && !DW[lastL.t]) { legs.pop(); lastL = legs[legs.length - 1]; if (!lastL || lastL.walk) return; }
+          if (!DW[lastL.t]) return;
+          legs.push({ walk: 1, f: lastL.t, t: -1, w: DW[lastL.t], end: 1 }); }
         var rides = legs.filter(function (l) { return !l.walk; });
         if (!rides.length) return;
         if (q.shab && q.day === 5 && rides[rides.length - 1].a > q.shab.fri) return;
@@ -164,6 +176,9 @@
       t0 = Math.max(firstDep + 1 - (q.loc ? Math.min.apply(null, src.map(function (s) { return s[2]; })) : 0), q.arriveBy ? t0 + 6 : 0);
       if (!q.arriveBy && list.length >= 8) break;
     }
+    // a ride of 1-3 minutes that only leads to a walk to another stop is pointless – walk straight there (11.12.2026)
+    if (q.loc) { var useful = list.filter(function (a) { return !a.legs.some(function (l, i) { return !l.walk && l.arr - l.dep <= 3 && l.stops <= 3 && a.legs.length > 2; }); });
+      if (useful.length) list = useful; }
     // drop options that another option beats on everything (leaves no earlier, arrives no later, no more changes)
     list = list.filter(function (a) {
       return !list.some(function (b) { return b !== a && b.ch <= a.ch && ((b.dep >= a.dep && b.arr <= a.arr && (b.dep > a.dep || b.arr < a.arr || b.ch < a.ch)) || (b.arr <= a.arr - 20 && b.dep >= a.dep - 10) || (b.ch < a.ch && b.arr <= a.arr + 8 * (a.ch - b.ch) && b.dep >= a.dep - 5)); });
@@ -323,6 +338,42 @@
     return R;
   }
 
-  var api = { init: init, shabbat: shabbat, plan: planAny, parseQ: parseQ, norm: norm };
+  // "which line am I on?" (user 11.12.2026: "שינסה לזהות באיזה קו אני נמצא… בכמה דקות… באיזה תחנה לרדת"):
+  // track = [[lat, lon], …] oldest → newest (GPS while riding); dst = {lat, lon}. Lines that pass the current point AFTER an earlier
+  // point of the track (same direction) and later stop near the destination. Returns the best first.
+  function onBoard(track, dst) {
+    if (!track.length) return [];
+    var cur = track[track.length - 1], cy = Math.round(cur[0] * 1e5), cx = Math.round(cur[1] * 1e5), old = null;
+    for (var i = track.length - 2; i >= 0; i--) if (distLL(cy, cx, Math.round(track[i][0] * 1e5), Math.round(track[i][1] * 1e5)) > 180) { old = track[i]; break; }
+    var oldSet = null;
+    if (old) { oldSet = {}; around(Math.round(old[0] * 1e5), Math.round(old[1] * 1e5), 400).forEach(function (a) { oldSet[a[0]] = 1; }); }
+    var dy = dst ? Math.round(dst.lat * 1e5) : 0, dx = dst ? Math.round(dst.lon * 1e5) : 0, seen = {}, out = [];
+    around(cy, cx, 350).sort(function (a, b) { return a[1] - b[1]; }).forEach(function (a) {
+      var L = BYS[a[0]]; if (!L) return;
+      for (var q = 0; q < L.length; q += 2) {
+        var r = L[q], pos = L[q + 1], ks = RK[r], ok = !oldSet;
+        if (seen[r] != null) continue;
+        if (oldSet) for (var b = pos; b >= 0 && b >= pos - 12; b--) if (oldSet[ks[b]] && (b < pos || a[1] > 60)) { ok = true; break; }
+        if (!ok) continue;
+        // the stop just ahead: the closest stop is behind us if the previous stop of the track was nearer to it
+        var nx = pos;
+        if (old && nx + 1 < ks.length) { var k0 = ks[nx], dOld = distLL(Math.round(old[0] * 1e5), Math.round(old[1] * 1e5), P.y[k0], P.x[k0]); if (dOld < a[1]) nx++; }
+        var off = -1, offW = INF;
+        if (dst) for (var j = nx; j < ks.length; j++) { var w = distLL(dy, dx, P.y[ks[j]], P.x[ks[j]]); if (w < offW) { offW = w; off = j; } }
+        if (dst && (off < 0 || offW > 2500)) continue;
+        seen[r] = out.length;
+        var id = RID[r], m = META ? META(id) : {};
+        out.push({ rid: id, num: m.num || "", ag: m.ag || "", type: m.type || 3, head: P.n[ks[ks.length - 1]], sure: !!oldSet,
+          next: P.n[ks[nx]], nextIdx: nx, off: off >= 0 ? P.n[ks[off]] : null, offLL: off >= 0 ? [P.y[ks[off]] / 1e5, P.x[ks[off]] / 1e5] : null,
+          offWalk: off >= 0 ? walkMin(offW) : null, stopsLeft: off >= 0 ? off - nx + 1 : null, minLeft: off >= 0 ? Math.max(1, RO[r][off] - RO[r][Math.max(0, nx - 1)]) : null,
+          sl: (off >= 0 ? ks.slice(nx, off + 1) : ks.slice(nx, nx + 1)).map(function (k, i) { return [P.n[k], P.y[k] / 1e5, P.x[k] / 1e5, RO[r][nx + i] - RO[r][nx]]; }) });
+      }
+    });
+    // one entry per line number + direction (its closest drop-off); first the one that gets you there soonest (ride + walk)
+    var by = {}; out.forEach(function (c) { var k = c.num + "|" + c.head; if (!by[k] || (c.offWalk || 99) < (by[k].offWalk || 99)) by[k] = c; });
+    return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return ((a.minLeft || 999) + (a.offWalk || 99)) - ((b.minLeft || 999) + (b.offWalk || 99)); }).slice(0, 8);
+  }
+
+  var api = { init: init, shabbat: shabbat, plan: planAny, parseQ: parseQ, norm: norm, onBoard: onBoard };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.KavPlan = api;
 })(this);
