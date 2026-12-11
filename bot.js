@@ -126,7 +126,7 @@
     h.appendChild(ls); o.appendChild(h);
     var d = el("div", "od");
     a.legs.forEach(function (l) {
-      if (l.walk) { d.appendChild(el("div", "wt", "🚶 הליכה " + l.min + " דק' " + (l.start ? "לתחנה \"" + l.to + "\"" : "מ\"" + l.from + "\" ל\"" + l.to + "\""))); return; }
+      if (l.walk) { d.appendChild(el("div", "wt", "🚶 הליכה " + l.min + " דק' " + (l.start ? "לתחנה \"" + l.to + "\"" : l.from === l.to ? "לתחנה השנייה של \"" + l.to + "\" (בצד השני)" : "מ\"" + l.from + "\" ל\"" + l.to + "\""))); return; }
       if (l.slack != null) {
         var wt = el("div", "wt" + (l.tight ? " bad" : ""), l.tight ? "⚠️ החלפה צפופה: רק " + Math.max(0, l.slack) + " דק' להחלפה." + (l.prevNext ? "" : "") : "⏳ המתנה " + l.slack + " דק'");
         d.appendChild(wt);
