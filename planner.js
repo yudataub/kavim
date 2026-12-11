@@ -34,6 +34,10 @@
     if (P.y[k]) around(P.y[k], P.x[k], MAXW).forEach(function (a) { if (a[0] !== k) res.push(a[0], walkMin(a[1]) + 1); });
     return (NBC[k] = res);
   }
+  // Safety margin for a change (user, 11.12.2026: "a small traffic jam must not leave someone stuck halfway"):
+  // at least 3 minutes, more after a long ride (delays grow with the distance) – 3' after a short city ride, ~7' after 1.5 hours, at most 10'.
+  function margin(rideMin) { return 3 + Math.min(7, Math.floor(Math.max(0, rideMin) / 20)); }
+  var COMFY = 6;   // minutes beyond the margin that count as a relaxed change; less than that is preferred less
   function first(a, v) { var lo = 0, hi = a.length; while (lo < hi) { var m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; } return lo; }
   // earliest departure (minutes from the start of `day`) >= need; also next day's trips and the previous day's after-midnight ones
   function depAt(r, day, need) {
@@ -47,7 +51,7 @@
 
   // src: [[stop, minute]] ; isDst: Uint8Array ; returns journeys (one per number of rides that improves the arrival)
   function search(src, isDst, day, maxRides) {
-    var best = new Int32Array(NS).fill(INF), prev = new Int32Array(NS).fill(INF), ride = new Uint8Array(NS), lab = [{}];
+    var best = new Int32Array(NS).fill(INF), prev = new Int32Array(NS).fill(INF), ride = new Uint8Array(NS), lab = [{}];   // ride[k] = margin needed before boarding at k (0 = no ride yet)
     var marked = [], isM = new Uint8Array(NS), bestDst = INF, out = [], lastBest = INF;
     src.forEach(function (s) { if (s[1] < prev[s[0]]) { prev[s[0]] = s[1]; best[s[0]] = s[1]; lab[0][s[0]] = { o: 1, w: s[2] || 0 }; if (!isM[s[0]]) { isM[s[0]] = 1; marked.push(s[0]); } } });
     for (var r = 1; r <= maxRides && marked.length; r++) {
@@ -63,14 +67,14 @@
           if (dep >= 0) {
             var ta = dep + of[pos];
             if (ta < best[k] && ta < bestDst) {
-              cur[k] = ta; best[k] = ta; curRide[k] = 1; L[k] = { rr: rr, dep: dep, b: bp, a: pos };
+              cur[k] = ta; best[k] = ta; curRide[k] = margin(of[pos] - of[bp]); L[k] = { rr: rr, dep: dep, b: bp, a: pos };
               if (!isM[k]) { isM[k] = 1; marked.push(k); }
               if (isDst[k]) bestDst = ta;
             }
           }
           var tp = prev[k];
           if (tp < INF) {
-            var need = tp + (prevRide[k] ? 2 : 0) - of[pos];          // 2 minutes to change at the same stop
+            var need = tp + prevRide[k] - of[pos];          // the safety margin after a ride (also after walking to another stop)
             if (dep < 0 || need < dep) { var d = depAt(rr, day, need); if (d < INF && (dep < 0 || d < dep)) { dep = d; bp = pos; } }
           }
         }
@@ -81,7 +85,7 @@
         for (var i = 0; i < N.length; i += 2) {
           var j = N[i], t2 = cur[k] + N[i + 1];
           if (t2 < best[j] && t2 < bestDst) {
-            cur[j] = t2; best[j] = t2; curRide[j] = 0; L[j] = { walk: k, w: N[i + 1] };
+            cur[j] = t2; best[j] = t2; curRide[j] = curRide[k]; L[j] = { walk: k, w: N[i + 1] };
             if (!isM[j]) { isM[j] = 1; marked.push(j); }
             if (isDst[j]) bestDst = t2;
           }
@@ -170,7 +174,13 @@
       var last = null; a.tight = false; a.wait = 0;
       a.legs.forEach(function (l) {
         if (l.walk) { if (last) last.walkAfter = (last.walkAfter || 0) + l.min; return; }
-        if (last) { l.slack = l.dep - last.arr - (last.walkAfter || 0); a.wait += Math.max(0, l.slack); if (l.slack < 4) { l.tight = true; a.tight = true; a.risk = (a.risk || 0) + (l.slack <= 1 ? 30 : 12); } }
+        if (last) {
+          l.slack = l.dep - last.arr - (last.walkAfter || 0); l.need = margin(last.arr - last.dep); a.wait += Math.max(0, l.slack);
+          var spare = l.slack - l.need;                     // minutes beyond the required margin
+          if (spare < 2) { l.tight = true; a.tight = true; }
+          if (spare < COMFY) a.risk = (a.risk || 0) + (COMFY - spare) * 3;
+          a.minSlack = Math.min(a.minSlack == null ? 99 : a.minSlack, l.slack);
+        }
         last = l;
       });
       a.score = a.arr + 12 * a.ch + (a.risk || 0);
@@ -205,7 +215,7 @@
       var l = legs[i]; if (l.walk) continue;
       var j = i + 1, walk = 0; while (j < legs.length && legs[j].walk) { walk += legs[j].w; j++; }
       if (j >= legs.length) continue;
-      var nx = legs[j], limit = nx.d - walk - (walk ? 0 : 2), of = RO[l.rr], best = l.dep;
+      var nx = legs[j], of = RO[l.rr], limit = nx.d - walk - margin(of[l.ai] - of[l.b]), best = l.dep;
       var A = RD[l.rr][day];
       for (var t = first(A, l.dep + 1); t < A.length && A[t] + of[l.ai] <= limit; t++) best = A[t];
       if (best !== l.dep) { l.dep = best; l.d = best + of[l.b]; l.a = best + of[l.ai]; }

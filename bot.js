@@ -93,7 +93,7 @@
     if (rec) {
       var f = rec.legs.filter(function (l) { return !l.walk; })[0];
       var rb = el("div", "rec");
-      rb.innerHTML = "✅ <b>ההמלצה שלי:</b> " + (R.fromLoc && rec.leave < rec.dep ? "לצאת מהמקום שלך ב-" + clk(rec.leave) + ", " : "") + "לעלות ב-<b>" + clk(f.dep) + "</b> על " + (f.type === 2 ? "הרכבת" : "קו <b>" + esc(f.num) + "</b>") + " בתחנה \"" + esc(f.from) + "\", ולהגיע ב-<b>" + clk(rec.arr) + "</b> (" + dur(rec.arr - rec.leave) + ", " + chTxt(rec.ch) + ")." + (rec.tight ? " ⚠️ יש בה החלפה צפופה – פרטים למטה." : "");
+      rb.innerHTML = "✅ <b>ההמלצה שלי:</b> " + (R.fromLoc && rec.leave < rec.dep ? "לצאת מהמקום שלך ב-" + clk(rec.leave) + ", " : "") + "לעלות ב-<b>" + clk(f.dep) + "</b> על " + (f.type === 2 ? "הרכבת" : "קו <b>" + esc(f.num) + "</b>") + " בתחנה \"" + esc(f.from) + "\", ולהגיע ב-<b>" + clk(rec.arr) + "</b> (" + dur(rec.arr - rec.leave) + ", " + chTxt(rec.ch) + ")." + (rec.tight ? " ⚠️ יש בה החלפה עם מרווח קטן – פרטים למטה." : "");
       box.appendChild(rb);
     }
     L.forEach(function (a) { box.appendChild(option(a, R)); });
@@ -116,7 +116,7 @@
     if (a.tags.indexOf("fast") >= 0) h.appendChild(el("span", "tg", "⚡ מגיע הכי מוקדם"));
     if (a.tags.indexOf("short") >= 0) h.appendChild(el("span", "tg", "⏱️ הכי קצר"));
     if (a.ch === 0) h.appendChild(el("span", "tg g", "🙂 ישיר"));
-    if (a.tight) h.appendChild(el("span", "tg r", "⚠️ החלפה צפופה"));
+    if (a.tight) h.appendChild(el("span", "tg r", "⚠️ מרווח קטן"));
     var ls = el("span", "ls");
     a.legs.forEach(function (l, i) {
       if (l.walk) { if (l.min >= 3) ls.appendChild(el("span", "w", "🚶" + l.min)); return; }
@@ -128,7 +128,7 @@
     a.legs.forEach(function (l) {
       if (l.walk) { d.appendChild(el("div", "wt", "🚶 הליכה " + l.min + " דק' " + (l.start ? "לתחנה \"" + l.to + "\"" : l.from === l.to ? "לתחנה השנייה של \"" + l.to + "\" (בצד השני)" : "מ\"" + l.from + "\" ל\"" + l.to + "\""))); return; }
       if (l.slack != null) {
-        var wt = el("div", "wt" + (l.tight ? " bad" : ""), l.tight ? "⚠️ החלפה צפופה: רק " + Math.max(0, l.slack) + " דק' להחלפה." + (l.prevNext ? "" : "") : "⏳ המתנה " + l.slack + " דק'");
+        var wt = el("div", "wt" + (l.tight ? " bad" : ""), l.tight ? "⚠️ מרווח קטן להחלפה: " + Math.max(0, l.slack) + " דק' בלבד. אם הקודם מתעכב, אפשר לפספס" + (l.next != null ? " (ואז הבא ב-" + clk(l.next) + ")" : "") + "." : "⏳ מרווח " + l.slack + " דק' להחלפה" + (l.slack - l.need >= 6 ? " – נוח גם אם יש עיכוב קטן" : ""));
         d.appendChild(wt);
       }
       var x = el("div"); x.innerHTML = (l.type === 2 ? "🚆 <b>רכבת</b>" : "🚌 <b>קו " + esc(l.num) + "</b>") + " <span class='wt'>(" + esc(l.ag) + ", לכיוון " + esc(l.head) + ")</span><br>" +
