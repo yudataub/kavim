@@ -341,35 +341,56 @@
   // "which line am I on?" (user 11.12.2026: "שינסה לזהות באיזה קו אני נמצא… בכמה דקות… באיזה תחנה לרדת"):
   // track = [[lat, lon], …] oldest → newest (GPS while riding); dst = {lat, lon}. Lines that pass the current point AFTER an earlier
   // point of the track (same direction) and later stop near the destination. Returns the best first.
-  function onBoard(track, dst) {
+  // opt {day, t}: keep only lines with a trip scheduled at this point now (±); every track point must lie on the line's path.
+  function segProj(y, x, k1, k2) {                                   // point vs the straight piece between two stops: {d metres, t 0..1 along it}
+    var ay = P.y[k1], ax = P.x[k1], by = P.y[k2], bx = P.x[k2], cs = Math.cos(ay / 1e5 * Math.PI / 180);
+    var vx = (bx - ax) * cs, vy = by - ay, wx = (x - ax) * cs, wy = y - ay, L2 = vx * vx + vy * vy, t = L2 ? Math.max(0, Math.min(1, (wx * vx + wy * vy) / L2)) : 0;
+    return { d: distLL(y, x, Math.round(ay + vy * t), Math.round(ax + (bx - ax) * t)), t: t };
+  }
+  // where on line r is the point? best segment between stops lo..hi -> {z, t, d}
+  function onLine(r, y, x, lo, hi) {
+    var ks = RK[r], best = { d: INF };
+    for (var z = Math.max(0, lo); z < Math.min(ks.length - 1, hi); z++) { var q = segProj(y, x, ks[z], ks[z + 1]); if (q.d < best.d) best = { d: q.d, z: z, t: q.t }; }
+    return best;
+  }
+  // "which line am I on?" (user 11.12.2026: "אם אני כבר בתוך האוטובוס הוא צריך לזהות באיזה קו אני… בעוד כמה תחנות אני יורד"):
+  // track = [[lat, lon], …] oldest → newest (GPS while riding); dst = {lat, lon}; opt = {day, t} (now) to keep only lines with a trip due here.
+  // A line counts when the current point lies on its path, an earlier point of the track lies on it BEHIND (same direction),
+  // and every track point lies along it (lines that split at a junction drop out). Then: next stop, drop-off near dst, stops/minutes left.
+  function onBoard(track, dst, opt) {
     if (!track.length) return [];
     var cur = track[track.length - 1], cy = Math.round(cur[0] * 1e5), cx = Math.round(cur[1] * 1e5), old = null;
-    for (var i = track.length - 2; i >= 0; i--) if (distLL(cy, cx, Math.round(track[i][0] * 1e5), Math.round(track[i][1] * 1e5)) > 180) { old = track[i]; break; }
-    var oldSet = null;
-    if (old) { oldSet = {}; around(Math.round(old[0] * 1e5), Math.round(old[1] * 1e5), 400).forEach(function (a) { oldSet[a[0]] = 1; }); }
-    var dy = dst ? Math.round(dst.lat * 1e5) : 0, dx = dst ? Math.round(dst.lon * 1e5) : 0, seen = {}, out = [];
-    around(cy, cx, 350).sort(function (a, b) { return a[1] - b[1]; }).forEach(function (a) {
+    for (var i = track.length - 2; i >= 0; i--) if (distLL(cy, cx, Math.round(track[i][0] * 1e5), Math.round(track[i][1] * 1e5)) > 150) { old = track[i]; break; }
+    var dy = dst ? Math.round(dst.lat * 1e5) : 0, dx = dst ? Math.round(dst.lon * 1e5) : 0, tried = {}, done = {}, out = [];
+    around(cy, cx, 1200).forEach(function (a) {
       var L = BYS[a[0]]; if (!L) return;
       for (var q = 0; q < L.length; q += 2) {
-        var r = L[q], pos = L[q + 1], ks = RK[r], ok = !oldSet;
-        if (seen[r] != null) continue;
-        if (oldSet) for (var b = pos; b >= 0 && b >= pos - 12; b--) if (oldSet[ks[b]] && (b < pos || a[1] > 60)) { ok = true; break; }
-        if (!ok) continue;
-        // the stop just ahead: the closest stop is behind us if the previous stop of the track was nearer to it
-        var nx = pos;
-        if (old && nx + 1 < ks.length) { var k0 = ks[nx], dOld = distLL(Math.round(old[0] * 1e5), Math.round(old[1] * 1e5), P.y[k0], P.x[k0]); if (dOld < a[1]) nx++; }
+        var r = L[q], pos = L[q + 1], ks = RK[r];
+        if (done[r] || tried[r + "_" + pos]) continue; tried[r + "_" + pos] = 1;
+        var me = onLine(r, cy, cx, pos - 1, pos + 1); if (me.d > 120) continue;          // not on this line's path here
+        if (old) { var oy = Math.round(old[0] * 1e5), ox = Math.round(old[1] * 1e5), o = onLine(r, oy, ox, me.z - 25, me.z + 1);
+          if (o.d > 250 || o.z > me.z || (o.z === me.z && o.t >= me.t)) continue; }    // came from behind, along the line
+        var bad = false;
+        for (var ti = 0; ti < track.length - 1 && !bad; ti++) { var w = onLine(r, Math.round(track[ti][0] * 1e5), Math.round(track[ti][1] * 1e5), me.z - 30, me.z + 1); if (w.d > 300) bad = true; }
+        if (bad) continue;
+        var nx = me.z + 1;                                                             // the stop ahead
+        if (me.t < 0.08 && distLL(cy, cx, P.y[ks[me.z]], P.x[ks[me.z]]) < 60) nx = me.z; // standing at a stop
         var off = -1, offW = INF;
-        if (dst) for (var j = nx; j < ks.length; j++) { var w = distLL(dy, dx, P.y[ks[j]], P.x[ks[j]]); if (w < offW) { offW = w; off = j; } }
+        if (dst) for (var j = nx; j < ks.length; j++) { var ww = distLL(dy, dx, P.y[ks[j]], P.x[ks[j]]); if (ww < offW) { offW = ww; off = j; } }
         if (dst && (off < 0 || offW > 2500)) continue;
-        seen[r] = out.length;
+        var due = null, here = RO[r][me.z] + (RO[r][Math.min(ks.length - 1, me.z + 1)] - RO[r][me.z]) * me.t;
+        if (opt && opt.t != null) { var A = RD[r][opt.day], f = first(A, opt.t - here - 25);
+          for (; f < A.length && A[f] + here <= opt.t + 12; f++) { var dd = Math.round(opt.t - (A[f] + here)); if (due == null || Math.abs(dd) < Math.abs(due)) due = dd; } }
+        done[r] = 1;
         var id = RID[r], m = META ? META(id) : {};
-        out.push({ rid: id, num: m.num || "", ag: m.ag || "", type: m.type || 3, head: P.n[ks[ks.length - 1]], sure: !!oldSet,
+        out.push({ rid: id, num: m.num || "", ag: m.ag || "", type: m.type || 3, head: P.n[ks[ks.length - 1]], sure: !!old, due: due, onD: Math.round(me.d),
           next: P.n[ks[nx]], nextIdx: nx, off: off >= 0 ? P.n[ks[off]] : null, offLL: off >= 0 ? [P.y[ks[off]] / 1e5, P.x[ks[off]] / 1e5] : null,
-          offWalk: off >= 0 ? walkMin(offW) : null, stopsLeft: off >= 0 ? off - nx + 1 : null, minLeft: off >= 0 ? Math.max(1, RO[r][off] - RO[r][Math.max(0, nx - 1)]) : null,
-          sl: (off >= 0 ? ks.slice(nx, off + 1) : ks.slice(nx, nx + 1)).map(function (k, i) { return [P.n[k], P.y[k] / 1e5, P.x[k] / 1e5, RO[r][nx + i] - RO[r][nx]]; }) });
+          offWalk: off >= 0 ? walkMin(offW) : null, stopsLeft: off >= 0 ? off - nx + 1 : null, minLeft: off >= 0 ? Math.max(1, Math.round(RO[r][off] - here)) : null,
+          sl: (off >= 0 ? ks.slice(nx, off + 1) : ks.slice(nx, nx + 1)).map(function (k, i) { return [P.n[k], P.y[k] / 1e5, P.x[k] / 1e5, Math.round(RO[r][nx + i] - here)]; }) });
       }
     });
-    // one entry per line number + direction (its closest drop-off); first the one that gets you there soonest (ride + walk)
+    // a trip of the line must be due here now (when some are); one entry per line number + direction; soonest at the destination first
+    if (opt && opt.t != null && out.some(function (c) { return c.due != null; })) out = out.filter(function (c) { return c.due != null; });
     var by = {}; out.forEach(function (c) { var k = c.num + "|" + c.head; if (!by[k] || (c.offWalk || 99) < (by[k].offWalk || 99)) by[k] = c; });
     return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return ((a.minLeft || 999) + (a.offWalk || 99)) - ((b.minLeft || 999) + (b.offWalk || 99)); }).slice(0, 8);
   }
