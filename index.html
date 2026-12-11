@@ -195,6 +195,10 @@ function run(silent){
     for(var i=0;i<P.words.length;i++){ var w=P.words[i], ww=w.replace(/^[מלב]/,""); if(r.txt.indexOf(w)<0 && (ww.length<2 || r.txt.indexOf(ww)<0)) return false; }
     return true;
   });
+  // 11.12.2026, the user: Kiryat Ata's lines always come first – those that start or end there, then those that pass through it
+  var ATA=D.nc.indexOf(norm("קרית אתא"));
+  if(ATA>=0){ var rk=function(r){ return (r[3]===ATA||r[4]===ATA)?0:(r[7].indexOf(ATA)>=0?1:2); };
+    list=list.map(function(r,i){return [rk(r),i,r];}).sort(function(a,b){return a[0]-b[0]||a[1]-b[1];}).map(function(x){return x[2];}); }
   if(!s && dayF===-1 && typeF===0){ if(LOC) nearUpdate(P); document.getElementById("sum").textContent="יש כאן "+D.routes.length.toLocaleString("he-IL")+" קווים ב-"+D.cities.length.toLocaleString("he-IL")+" ישובים. כתבו למעלה מאיפה לאן, או מספר קו."; document.getElementById("res").innerHTML=""; document.getElementById("more").style.display="none"; return; }
   var txt=list.length? ("נמצאו "+list.length.toLocaleString("he-IL")+" קווים") : "לא נמצא קו מתאים";
   if(P.cities.length===2) txt+=" מ"+D.cities[P.cities[0]]+" ל"+D.cities[P.cities[1]];
