@@ -84,6 +84,38 @@ ol.stops li.me{font-weight:700;color:#0B3C5D}
 .foot{font-size:13px;color:var(--ink2);text-align:center;margin:22px 8px}
 .sig{background:#FFF8E1;border:1px solid #F1E2B0;border-radius:14px;padding:13px 16px;font-size:14.5px;text-align:center;line-height:1.9;margin-top:18px}
 .sig a{color:#0B3C5D;font-weight:700}
+.bot{background:var(--card);border-radius:18px;box-shadow:0 8px 26px rgba(11,60,93,.16);padding:16px;margin-bottom:14px;border:2px solid #F5C842}
+.bh{display:flex;gap:11px;align-items:center}
+.bh .bi{font-size:34px}
+.bh b{display:block;font-size:19px;color:#0B3C5D}
+.bh small{display:block;font-size:13.5px;color:var(--ink2)}
+.brow{display:flex;gap:8px;margin-top:12px}
+#bq{flex:1;min-width:0;font-size:18px;padding:12px 14px;border:2px solid #cfd9e4;border-radius:14px;outline:none;font-family:inherit}
+#bq:focus{border-color:#F5C842}
+.brow button{border:0;background:#0B3C5D;color:#fff;border-radius:14px;padding:0 20px;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit}
+.blog{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.blog:empty{display:none}
+.bm{max-width:92%;padding:10px 13px;border-radius:15px;font-size:15.5px}
+.bm.u{align-self:flex-start;background:#0E6BA8;color:#fff;border-bottom-right-radius:4px}
+.bm.b{align-self:stretch;max-width:100%;background:#F6F9FC;border:1px solid var(--line);border-bottom-left-radius:4px}
+.bm .rec{background:#EAF7EF;border:1px solid #9FD5B0;border-radius:12px;padding:9px 11px;margin:8px 0;font-size:15.5px}
+.op{background:#fff;border:1px solid var(--line);border-radius:13px;margin-top:8px;overflow:hidden}
+.op.best{border:2px solid #1E8C45}
+.oh{display:flex;align-items:center;gap:6px 10px;padding:10px 11px;cursor:pointer;flex-wrap:wrap}
+.oh .tm{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.oh .du{font-size:13.5px;color:var(--ink2)}
+.oh .ls{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-inline-start:auto}
+.oh .ls .n{color:#fff;border-radius:7px;padding:1px 7px;font-weight:700;font-size:14px}
+.oh .ls .w{font-size:13px;color:var(--ink2)}
+.tg{display:inline-block;font-size:12px;border-radius:999px;padding:1px 8px;background:#FFF3C4;color:#6b5200}
+.tg.g{background:#E3F4E8;color:#17642f}.tg.r{background:#FDE8E6;color:#9b2c20}
+.od{border-top:1px solid var(--line);padding:9px 12px;font-size:14.5px;background:#FBFCFE;display:none}
+.op.open .od{display:block}
+.od div{margin:5px 0}
+.od .wt{color:var(--ink2);font-size:13.5px}
+.od .wt.bad{color:#9b2c20;font-weight:600}
+.bact{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.bm .small{font-size:12.5px;color:var(--ink2);margin-top:8px}
 @media (max-width:600px){ol.stops{columns:1}.num{min-width:50px;font-size:19px}}
 </style>
 <link rel="canonical" href="https://www.kol-toda.co.il/kavim/">
@@ -97,6 +129,12 @@ ol.stops li.me{font-weight:700;color:#0B3C5D}
   <img class="heroimg" src="img/hero.webp" alt="אוטובוס ברחוב" width="900" height="603">
 </div>
 <div class="wrap">
+  <div class="bot" id="bot">
+    <div class="bh"><span class="bi">🤖</span><div><b>המתכנן – איך מגיעים?</b><small>כותבים מאיפה לאן ומתי, והמתכנן בודק את כל הקווים והרכבות בארץ, כולל החלפות, ומוצא את הדרך הכי טובה</small></div></div>
+    <div class="blog" id="blog"></div>
+    <form class="brow" id="bform"><input id="bq" autocomplete="off" placeholder="למשל: מקרית אתא לירושלים מחר בשעה 8" aria-label="שאלה למתכנן"><button>שאל</button></form>
+    <div class="chips" id="bex"></div>
+  </div>
   <div class="sbox">
     <div class="row">
       <input id="q" type="search" autocomplete="off" placeholder="למשל: קרית אתא ירושלים  ·  954  ·  בני ברק אלעד" aria-label="חיפוש קו">
@@ -383,5 +421,7 @@ function nearUpdate(P){
 }
 })();
 </script>
+<script src="planner.js"></script>
+<script src="bot.js"></script>
 </body>
 </html>
