@@ -1,7 +1,7 @@
 // The trip-planner chat on kol-toda.co.il/kavim/ (user's request 11.12.2026). Engine: planner.js (KavPlan), data: data/plan.json.
 (function () {
   "use strict";
-  var IDX = null, PLAN = null, META = {}, LOADING = null, LOC = null, LAST = null;
+  var IDX = null, PLAN = null, META = {}, LOADING = null, LOC = null, LAST = null, CTX = null;
   var DAYL = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
   var COLORS = { "אגד": "#1E8C45", "דן": "#1B5FAA", "קווים": "#D9801A", "אלקטרה אפיקים": "#6A3FA0", "סופרבוס": "#C0392B", "נתיב אקספרס": "#2C7A8C", "מטרופולין": "#E26A16", "אקסטרה": "#8E2D5A", "רכבת ישראל": "#3B4A9A", "בית שמש אקספרס": "#B8860B", "תנופה": "#0E8F83", "גלים": "#2E86C1", "אלקטרה אפיקים תחבורה": "#6A3FA0" };
   var log = document.getElementById("blog"), bq = document.getElementById("bq");
@@ -56,6 +56,50 @@
     } catch (e) { /* never in the reader's way */ }
   }
 
+  // 13.12.2026 (user: "הוא לא זוכר את השאלה הקודמת… זה כמו שאלה חדשה"): a short follow-up completes the last question.
+  // After "מאיפה יוצאים?" a city is the departure; after "לאן?" it is the destination; after an answer, a place
+  // ("מרכז זיו", "בבר יהודה בחיפה"), a time ("ובשעה 3?") or a day ("ומחר?") changes only that part. Kept 20 minutes.
+  function follow(R, text, now) {
+    var C = CTX && Date.now() - CTX.at < 20 * 60000 ? CTX : null;
+    if (!C || (R.from != null && R.to != null) || (R.fromLoc && R.to != null)) return;
+    var P0 = C.R, nCity = (R.from != null ? 1 : 0) + (R.to != null ? 1 : 0), ws = (R.fromWords || []).concat(R.words || []);
+    var dayWord = /היום|עכשיו|מחר|מחרתיים|יום |בשבת|בשישי|מוצ/.test(text);
+    if (!nCity && !ws.length && !R.timeSet && !dayWord && !R.fromLoc) return;          // "תודה" – not a follow-up
+    function keepTime() {
+      if (!R.timeSet) { R.t = P0.t; R.timeSet = P0.timeSet; R.arriveBy = P0.arriveBy; }
+      if (!dayWord) { R.day = P0.day; R.dayRel = P0.dayRel; }
+    }
+    if (C.ask === "from" && P0.to != null) {                        // answer to "מאיפה יוצאים?"
+      if (R.fromLoc) { R.to = P0.to; R.words = P0.words; keepTime(); return; }
+      if (nCity === 1) { var c1 = R.to != null ? R.to : R.from; R.from = c1; R.fromWords = ws; R.to = P0.to; R.words = P0.words; keepTime(); }
+      return;
+    }
+    if (C.ask === "to" && P0.from != null) {                        // answer to "לאן נוסעים?"
+      if (nCity === 1) { R.to = R.to != null ? R.to : R.from; R.words = ws; R.from = P0.from; R.fromWords = P0.fromWords; keepTime(); }
+      return;
+    }
+    if (P0.to == null || (P0.from == null && !P0.fromLoc)) return;
+    var from = P0.from, fromLoc = P0.fromLoc, to = P0.to, fW = P0.fromWords || [], tW = P0.words || [];
+    if (R.fromLoc) { fromLoc = true; from = null; fW = []; }
+    if (nCity === 1) {
+      var city = R.to != null ? R.to : R.from;
+      if (city === P0.from) fW = ws;                                // "מרכז זיו בחיפה" – the departure city: a place in it
+      else if (city === P0.to) tW = ws;
+      else if (R.from != null) { from = city; fromLoc = false; fW = ws; }   // "ומנשר?" – another departure city
+      else { to = city; tW = ws; }                                  // "ולנשר?" – another destination
+    } else if (ws.length) {
+      var w0 = text.trim().replace(/^ו/, "");
+      var toSide = /^ל/.test(w0) ? true : /^מ/.test(w0) ? false : null;
+      if (toSide === null) {
+        var mt = KavPlan.stopsMatch(to, ws), mf = fromLoc ? 0 : KavPlan.stopsMatch(from, ws);
+        toSide = mt >= mf;
+      }
+      if (toSide) tW = ws; else fW = ws;
+    }
+    R.from = from; R.fromLoc = fromLoc; R.to = to; R.fromWords = fW; R.words = tW;
+    keepTime();
+  }
+
   function answer(text, ex) {
     var now = new Date(), R = KavPlan.parseQ(text, IDX.cities, now, IDX.nc);
     if (ex.fromLoc) R.fromLoc = true;
@@ -63,13 +107,16 @@
     if (ex.t != null) { R.t = ex.t; R.timeSet = true; }
     if (ex.arriveBy != null) R.arriveBy = ex.arriveBy;
     if (ex.day != null) { R.day = ex.day; R.dayRel = (ex.day - now.getDay() + 7) % 7; }
+    if (!ex.silent) follow(R, text, now);
     if (R.to == null) {
       logQ(text, R, null, ex);
+      if (R.from != null) CTX = { R: R, ask: "to", at: Date.now() };
       var box = el("div"); box.appendChild(el("div", null, R.from != null ? "לאן נוסעים מ" + IDX.cities[R.from] + "? כתבו למשל: \"מ" + IDX.cities[R.from] + " לירושלים מחר ב-8\"." : "לא הבנתי לאן נוסעים. כתבו שם של עיר או ישוב, למשל: \"מקרית אתא לבני ברק בשעה 9\"."));
       say("b", box); return;
     }
     if (R.from == null && !R.fromLoc) {
       logQ(text, R, null, ex);
+      CTX = { R: R, ask: "from", at: Date.now() };
       var b2 = el("div"); b2.appendChild(el("div", null, "מאיפה יוצאים ל" + IDX.cities[R.to] + "?"));
       var act = el("div", "bact");
       act.appendChild(btn("📍 מהמקום שלי", function () { ask(text, { fromLoc: true, silent: true }); }));
@@ -89,6 +136,7 @@
     var q = { fromCity: R.fromLoc ? null : R.from, loc: R.fromLoc ? LOC : null, toCity: R.to, words: R.words, fromWords: R.fromWords, day: R.day, t: R.t, arriveBy: R.arriveBy, shab: shab, date: date };
     var res = KavPlan.plan(q);
     logQ(text, R, res, ex);
+    CTX = { R: R, ask: null, at: Date.now() };
     LAST = { text: text, R: R, q: q };
     render(res, R, q, text, ex);
   }

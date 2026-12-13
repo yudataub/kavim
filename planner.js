@@ -284,6 +284,8 @@
   function parseQ(text, cities, now, ncache) {
     var nc = ncache || cities.map(norm), R = { t: now.getHours() * 60 + now.getMinutes(), day: now.getDay(), timeSet: false, arriveBy: false, dayRel: 0 };
     var s = " " + text.replace(/[״"]/g, '"').replace(/נתב"?ג|שדה התעופה|נמל התעופה/g, "נמל תעופה בן גוריון") + " ";
+    // 13.12.2026: follow-ups in a conversation – "ומחר?", "ולנשר?", "ובשעה 3?": the question mark and the "ו" before a prefix go
+    s = s.replace(/[?!؟]+/g, " ").replace(/(^|\s)ו(?=(מחר|מחרתיים|למחר|היום|עכשיו|בשעה|ב-?\d|ל-?\d|[מלב][א-ת]))/g, "$1");
     // day
     if (/מוצ"ש|מוצאי שבת|במוצש|מוצש/.test(s)) { R.day = 6; R.dayRel = (6 - now.getDay() + 7) % 7; R.dayName = "מוצאי שבת"; if (!/\d|בבוקר|בערב/.test(s)) { R.t = 20 * 60; } s = s.replace(/במוצ"ש|מוצ"ש|במוצאי שבת|מוצאי שבת|במוצש|מוצש/g, " "); R.motzash = true; }
     else if (/(^|\s)מחרתיים(\s|$)/.test(s)) { R.dayRel = 2; s = s.replace(/מחרתיים/g, " "); }
@@ -422,6 +424,11 @@
     return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return ((a.minLeft || 999) + (a.offWalk || 99)) - ((b.minLeft || 999) + (b.offWalk || 99)); }).slice(0, 8);
   }
 
-  var api = { init: init, shabbat: shabbat, plan: planAny, parseQ: parseQ, norm: norm, onBoard: onBoard };
+  // how many of the words are in some stop name of the city (bot.js: which side a follow-up place belongs to)
+  function stopsMatch(city, words) {
+    var n = 0; (words || []).map(norm).forEach(function (w) { if (w.length < 2) return; for (var j = 0; j < NS; j++) if (P.c[j] === city && norm(P.n[j]).indexOf(w) >= 0) { n++; return; } });
+    return n;
+  }
+  var api = { init: init, shabbat: shabbat, plan: planAny, parseQ: parseQ, norm: norm, onBoard: onBoard, stopsMatch: stopsMatch };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.KavPlan = api;
 })(this);
