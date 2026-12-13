@@ -138,7 +138,12 @@
     if (q.loc) {
       var y = Math.round(q.loc.lat * 1e5), x = Math.round(q.loc.lon * 1e5);
       [700, 1300, 2500].some(function (lim) { src = around(y, x, lim).map(function (a) { return [a[0], 0, walkMin(a[1])]; }); return src.length >= 3; });
-    } else for (k = 0; k < NS; k++) if (P.c[k] === q.fromCity) src.push([k, 0]);
+    } else {
+      var fw = (q.fromWords || []).map(norm).filter(function (w) { return w.length > 1; });     // "מרכז זיו": only the stops of that place
+      for (var fp = 0; fp < 2 && !src.length; fp++)
+        for (k = 0; k < NS; k++) if (P.c[k] === q.fromCity && (fp || !fw.length || fw.every(function (w) { return norm(P.n[k]).indexOf(w) >= 0; }))) src.push([k, 0]);
+      var fromNarrowed = fw.length && src.length < countCity(q.fromCity);
+    }
     if (!src.length) return { err: "nosrc" };
     if (!dstN) return { err: "nodst" };
     if (q.shab && q.day === 6 && q.t < q.shab.sat && !q.arriveBy) q.t = q.shab.sat;
@@ -210,7 +215,7 @@
       var rec = list.slice().sort(function (a, b) { return q.arriveBy ? (a.ch + (a.tight ? 1 : 0)) - (b.ch + (b.tight ? 1 : 0)) || b.dep - a.dep : a.score - b.score; })[0];
       rec.rec = true;
     }
-    return { list: list, narrowed: narrowed, dstCount: dstN };
+    return { list: list, narrowed: narrowed, dstCount: dstN, fromNarrowed: !!fromNarrowed };
   }
   function planAny(q) {
     var res = plan(q);
@@ -302,8 +307,10 @@
     }
     if (h != null) {
       if (/וחצי/.test(orig)) mi = 30; else if (/ורבע/.test(orig)) mi = 15;
-      var M = function (re) { return new RegExp("(^|\s)(" + re + ")(?=\s|$)").test(orig); };
+      // 13.12.2026: "\\s" – it was "\s" (just the letter s in a string), so "בלילה" was never recognised and "1 בלילה" became 13:00
+      var M = function (re) { return new RegExp("(^|\\s)(" + re + ")(?=\\s|$)").test(orig); };
       if (M('בערב|ערב|בלילה|אחה"צ|אחר הצהריים|אחרי הצהריים|אחה צ') && h < 12) { if (!(M("בלילה") && h <= 4)) h += 12; }
+      else if (M("בלילה") && h === 12) h = 0;                 // "12 בלילה" = midnight
       else if (M("בצהריים|צהריים") && h < 6) h += 12;
       else if (!hasMin && !M("בבוקר|בוקר") && h >= 1 && h <= 6) h += 12;
       if (h >= 24) h -= 24;
@@ -334,7 +341,25 @@
     R.from = fr && !R.fromLoc ? fr.i : null; R.to = to ? to.i : null;
     if (R.from != null && R.from === R.to) R.to = null;
     var STOP = /^(מ|ל|אל|עד|דרך|קו|קווים|אוטובוס|אוטובוסים|את|של|ו|ב|שעה|בשעה|איך|אני|רוצה|לנסוע|לצאת|להגיע|מגיעים|מגיע|מה|האפשרויות|אפשרויות|תבדוק|בדוק|לי|הכי|מהר|טוב|טובה|דרך|נסיעה|יש|אפשר|שם|צריך|תגיד|תראה|בבקשה|רכבת|ברכבת|נוסע|לפני|אחרי|עד|סביב|בסביבות|הדרך|הטובה|ביותר|מהיר|מהירה|שאגיע|להיות|נא|יום|ה|כמה|זמן|לוקח|לקחת|האם|או|ואני|שלי|עם|לכיוון|כן|לא)$/;
-    R.words = t.replace(/·+/g, " ").split(" ").filter(function (w) { return w && !STOP.test(w) && !/^\d+$/.test(w) && w.length > 1; }).map(function (w) { return w.replace(/^ל(?=תחנה|התחנה|מרכז|המרכז|קניון)/, "").replace(/^ה(?=..)/, ""); }).filter(function (w) { return !/^(תחנה|תחנת|ת)$/.test(w); });
+    // 13.12.2026 (user: "ממרכז זיו בחיפה … לקרית אתא" started at צומת קרית אתא): a place name belongs to the city mention that
+    // follows it ("מרכז זיו בחיפה"), or to the side its own prefix says ("ממרכז" = from, "לתחנה" = to). Words of the departure
+    // side narrow the departure stops (R.fromWords); the rest narrow the destination stops, as before.
+    var fromP = fr && !R.fromLoc ? fr.p : -1, toP = to ? to.p : -1, pos = 0;
+    R.words = []; R.fromWords = [];
+    t.split(" ").forEach(function (w0) {
+      var at = pos; pos += w0.length + 1;
+      if (!w0 || /·/.test(w0) || STOP.test(w0) || /^\d+$/.test(w0) || w0.length < 2) return;
+      var side = null;
+      if (/^מ(?=תחנה|התחנה|תחנת|מרכז|המרכז|קניון|צומת|רחוב|שכונת|בית|כיכר)/.test(w0)) side = "from";
+      else if (/^ל(?=תחנה|התחנה|תחנת|מרכז|המרכז|קניון|צומת|רחוב|שכונת|בית|כיכר)/.test(w0)) side = "to";
+      else {
+        var nf = fromP > at ? fromP : Infinity, nt = toP > at ? toP : Infinity;     // the first city mention after the word
+        if (nf < nt) side = "from"; else if (nt < nf) side = "to";
+      }
+      var w = w0.replace(/^[מל](?=תחנה|התחנה|תחנת|מרכז|המרכז|קניון|צומת|רחוב|שכונת|בית|כיכר)/, "").replace(/^ה(?=..)/, "");
+      if (/^(תחנה|תחנת|ת)$/.test(w)) return;
+      (side === "from" && fromP >= 0 ? R.fromWords : R.words).push(w);
+    });
     return R;
   }
 

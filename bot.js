@@ -68,7 +68,7 @@
       return;
     }
     var date = new Date(now.getTime() + R.dayRel * 864e5), shab = R.day >= 5 ? KavPlan.shabbat(date) : null;
-    var q = { fromCity: R.fromLoc ? null : R.from, loc: R.fromLoc ? LOC : null, toCity: R.to, words: R.words, day: R.day, t: R.t, arriveBy: R.arriveBy, shab: shab, date: date };
+    var q = { fromCity: R.fromLoc ? null : R.from, loc: R.fromLoc ? LOC : null, toCity: R.to, words: R.words, fromWords: R.fromWords, day: R.day, t: R.t, arriveBy: R.arriveBy, shab: shab, date: date };
     var res = KavPlan.plan(q);
     LAST = { text: text, R: R, q: q };
     render(res, R, q, text, ex);
@@ -88,6 +88,7 @@
       box.appendChild(el("div", null, R.arriveBy ? "לא מצאתי דרך להגיע עד " + clk(R.t) + ". נסו שעה מאוחרת יותר." : "לא מצאתי נסיעה עם עד 2 החלפות. נסו שעה אחרת, או יעד קרוב (עיר גדולה ליד)."));
       say("b", box); return;
     }
+    if (res.fromNarrowed) box.appendChild(el("div", "small", "יציאה מהתחנות ב" + IDX.cities[R.from] + " שמתאימות ל\"" + R.fromWords.join(" ") + "\"."));
     if (res.narrowed) box.appendChild(el("div", "small", "חיפשתי עד התחנות ב" + toN + " שמתאימות ל\"" + R.words.join(" ") + "\"."));
     var rec = L.filter(function (a) { return a.rec; })[0];
     if (rec) {
