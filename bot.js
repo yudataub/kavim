@@ -40,6 +40,22 @@
     }).catch(function () { if (wait) wait.textContent = "לא הצלחתי לטעון את לוח הזמנים. נסו לרענן את הדף."; });
   }
 
+  // 13.12.2026 (user: "כך תוכל ללמוד מהטעויות"): every question and what the planner understood and answered goes to kol-bot
+  // /notes as game "kavim-log" (read with torah-game/notes/notes_tool.py list --all --game kavim-log; the nightly notes check skips it).
+  // No name and no location of the asker. Fire and forget.
+  function logQ(text, R, res, ex) {
+    try {
+      if (ex && ex.silent) return;                      // the buttons under an answer ("later", "arrive by") – not a new question
+      var C = IDX.cities, L = (res && res.list) || [], rec = L.filter(function (a) { return a.rec; })[0] || L[0], f = rec && rec.legs.filter(function (l) { return !l.walk; })[0];
+      var info = "מ: " + (R.fromLoc ? "המקום שלי" : (R.from != null ? C[R.from] : "?")) + (R.fromWords && R.fromWords.length ? " (" + R.fromWords.join(" ") + ")" : "") +
+        " | אל: " + (R.to != null ? C[R.to] : "?") + (R.words && R.words.length ? " (" + R.words.join(" ") + ")" : "") +
+        " | " + (R.dayRel ? "בעוד " + R.dayRel + " ימים" : "היום") + " " + clk(R.t) + (R.timeSet ? "" : " (בלי שעה)") + (R.arriveBy ? " להגיע עד" : "") +
+        " | " + (res ? (res.err ? "שגיאה: " + res.err : L.length + " תוצאות" + (f ? "; המלצה: קו " + f.num + " " + clk(f.dep) + " מ" + f.from + " → " + clk(rec.arr) : "")) : "לא הובן");
+      fetch("https://kol-bot.kol-bot.workers.dev/notes", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
+        body: JSON.stringify({ game: "kavim-log", page: "kavim", text: String(text).slice(0, 500), item_text: info.slice(0, 600) }) }).catch(function () {});
+    } catch (e) { /* never in the reader's way */ }
+  }
+
   function answer(text, ex) {
     var now = new Date(), R = KavPlan.parseQ(text, IDX.cities, now, IDX.nc);
     if (ex.fromLoc) R.fromLoc = true;
@@ -48,10 +64,12 @@
     if (ex.arriveBy != null) R.arriveBy = ex.arriveBy;
     if (ex.day != null) { R.day = ex.day; R.dayRel = (ex.day - now.getDay() + 7) % 7; }
     if (R.to == null) {
+      logQ(text, R, null, ex);
       var box = el("div"); box.appendChild(el("div", null, R.from != null ? "לאן נוסעים מ" + IDX.cities[R.from] + "? כתבו למשל: \"מ" + IDX.cities[R.from] + " לירושלים מחר ב-8\"." : "לא הבנתי לאן נוסעים. כתבו שם של עיר או ישוב, למשל: \"מקרית אתא לבני ברק בשעה 9\"."));
       say("b", box); return;
     }
     if (R.from == null && !R.fromLoc) {
+      logQ(text, R, null, ex);
       var b2 = el("div"); b2.appendChild(el("div", null, "מאיפה יוצאים ל" + IDX.cities[R.to] + "?"));
       var act = el("div", "bact");
       act.appendChild(btn("📍 מהמקום שלי", function () { ask(text, { fromLoc: true, silent: true }); }));
@@ -70,6 +88,7 @@
     var date = new Date(now.getTime() + R.dayRel * 864e5), shab = R.day >= 5 ? KavPlan.shabbat(date) : null;
     var q = { fromCity: R.fromLoc ? null : R.from, loc: R.fromLoc ? LOC : null, toCity: R.to, words: R.words, fromWords: R.fromWords, day: R.day, t: R.t, arriveBy: R.arriveBy, shab: shab, date: date };
     var res = KavPlan.plan(q);
+    logQ(text, R, res, ex);
     LAST = { text: text, R: R, q: q };
     render(res, R, q, text, ex);
   }
