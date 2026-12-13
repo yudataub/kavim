@@ -126,7 +126,9 @@
   // q: {fromCity | loc:{lat,lon}, toCity, words:[...] (to narrow the destination stops), day 0-6, t minutes, arriveBy}
   function plan(q) {
     var isDst = new Uint8Array(NS), dstN = 0, src = [], k; CURDAY = q.day;
-    var wn = (q.words || []).map(norm).filter(function (w) { return w.length > 1; });
+    // 13.12.2026: a word that is in no stop name of that city ("בדיקה", "הגדול") is left out instead of spoiling the narrowing
+    var inCity = function (city, w) { for (var j = 0; j < NS; j++) if (P.c[j] === city && norm(P.n[j]).indexOf(w) >= 0) return true; return false; };
+    var wn = (q.words || []).map(norm).filter(function (w) { return w.length > 1 && inCity(q.toCity, w); });
     var DW = {};                                                    // destination stop -> walking minutes to the destination point
     if (q.dstLoc) {
       var dy = Math.round(q.dstLoc.lat * 1e5), dx = Math.round(q.dstLoc.lon * 1e5);
@@ -139,7 +141,7 @@
       var y = Math.round(q.loc.lat * 1e5), x = Math.round(q.loc.lon * 1e5);
       [700, 1300, 2500].some(function (lim) { src = around(y, x, lim).map(function (a) { return [a[0], 0, walkMin(a[1])]; }); return src.length >= 3; });
     } else {
-      var fw = (q.fromWords || []).map(norm).filter(function (w) { return w.length > 1; });     // "מרכז זיו": only the stops of that place
+      var fw = (q.fromWords || []).map(norm).filter(function (w) { return w.length > 1 && inCity(q.fromCity, w); });     // "מרכז זיו": only the stops of that place
       for (var fp = 0; fp < 2 && !src.length; fp++)
         for (k = 0; k < NS; k++) if (P.c[k] === q.fromCity && (fp || !fw.length || fw.every(function (w) { return norm(P.n[k]).indexOf(w) >= 0; }))) src.push([k, 0]);
       var fromNarrowed = fw.length && src.length < countCity(q.fromCity);
